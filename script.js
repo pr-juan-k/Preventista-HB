@@ -127,6 +127,11 @@ function checkAuth() {
     }
 }
 
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
 // ==========================================
 // FUNCIONES DEL MODAL DE PEDIDO
 // ==========================================
@@ -333,7 +338,74 @@ function updateCart() {
     }
     cartTotal.textContent = '$' + total.toFixed(2);
     
+    // --- LÓGICA DE GANANCIAS Y BOTONES ---
+    var gananciaYoEl = document.getElementById('gananciaYo');
+    var gananciaHBEl = document.getElementById('gananciaHB');
+    var btnEntregaHB = document.getElementById('btnEntregaHB');
+    var hbWarning = document.getElementById('hbWarning');
+    
+    var diezPorciento = total * 0.10;
+    var cuatroPorciento = total * 0.04;
+    
+    if (gananciaYoEl) gananciaYoEl.textContent = '$' + diezPorciento.toFixed(2);
+    if (gananciaHBEl) gananciaHBEl.textContent = '$' + cuatroPorciento.toFixed(2);
+    
+    if (btnEntregaHB && hbWarning) {
+        if (total > 10000) {
+            btnEntregaHB.disabled = false;
+            btnEntregaHB.classList.remove('opacity-50', 'cursor-not-allowed');
+            hbWarning.classList.add('hidden');
+        } else {
+            btnEntregaHB.disabled = true;
+            btnEntregaHB.classList.add('opacity-50', 'cursor-not-allowed');
+            hbWarning.classList.remove('hidden');
+            
+            // Si el usuario borra productos y el total baja de 10000, forzamos a que vuelva a "Entrego yo"
+            if (currentShippingMethod === 'hb') {
+                selectShipping('yo');
+            }
+        }
+    }
+    
     validateOrderForm();
+}
+
+// Variable para guardar qué opción eligió el usuario
+var currentShippingMethod = 'yo'; 
+
+function selectShipping(method) {
+    var btnYo = document.getElementById('btnEntregoYo');
+    var btnHb = document.getElementById('btnEntregaHB');
+    var gananciaYo = document.getElementById('gananciaYo');
+    var gananciaHb = document.getElementById('gananciaHB');
+
+    currentShippingMethod = method;
+
+    if (method === 'yo') {
+        // Encender Yo
+        btnYo.classList.add('border-primary', 'bg-red-50');
+        btnYo.classList.remove('border-gray-200', 'bg-gray-50');
+        gananciaYo.classList.add('text-primary');
+        gananciaYo.classList.remove('text-gray-500');
+
+        // Apagar HB
+        btnHb.classList.remove('border-primary', 'bg-red-50');
+        btnHb.classList.add('border-gray-200', 'bg-gray-50');
+        gananciaHb.classList.remove('text-primary');
+        gananciaHb.classList.add('text-gray-500');
+    } else {
+        // Apagar Yo
+        btnYo.classList.remove('border-primary', 'bg-red-50');
+        btnYo.classList.add('border-gray-200', 'bg-gray-50');
+        gananciaYo.classList.remove('text-primary');
+        gananciaYo.classList.add('text-gray-500');
+
+        // Encender HB
+        btnHb.classList.add('border-primary', 'bg-red-50');
+        btnHb.classList.remove('border-gray-200', 'bg-gray-50');
+        gananciaHb.classList.add('text-primary');
+        gananciaHb.classList.remove('text-gray-500');
+    }
 }
 
 // ==========================================
@@ -374,6 +446,8 @@ function submitOrder() {
         id: Date.now(),
         date: new Date().toISOString(),
         status: 'en_camino',
+        // NUEVO: Guardamos el método de envío elegido
+        shipping: typeof currentShippingMethod !== 'undefined' ? currentShippingMethod : 'yo', 
         products: [],
         client: {
             local: clientLocal,
@@ -410,8 +484,6 @@ function renderOrders() {
     
     if (!ordersList || !emptyOrders || !ordersCount) return;
     
-    // 1. Ahora tomamos TODOS los pedidos de la lista (displayOrders = orders) 
-    // en lugar de filtrar solo los 'en_camino'
     var displayOrders = orders;
     
     var countText = displayOrders.length + ' pedido';
@@ -458,7 +530,20 @@ function renderOrders() {
             '</div>';
         }
         
-        // 2. Variables para cambiar los colores y botones según el estado
+        // --- NUEVO: Lógica de la Etiqueta de Envío ---
+        var tipoEnvio = order.shipping || 'yo'; // 'yo' por defecto para pedidos viejos
+        var shippingBadgeHtml = '';
+        var gananciaEstimada = 0;
+        
+        if (tipoEnvio === 'yo') {
+            shippingBadgeHtml = '<span class="bg-red-50 text-primary border border-red-100 px-2 py-1 rounded text-xs font-bold mt-1 inline-block">Entrego Yo (10%)</span>';
+            gananciaEstimada = order.total * 0.10;
+        } else {
+            shippingBadgeHtml = '<span class="bg-gray-100 text-gray-600 border border-gray-200 px-2 py-1 rounded text-xs font-bold mt-1 inline-block">Entrega HB (4%)</span>';
+            gananciaEstimada = order.total * 0.04;
+        }
+        // ---------------------------------------------
+
         var badgeHtml = '';
         var actionButtonHtml = '';
         var iconBgColor = '';
@@ -473,7 +558,6 @@ function renderOrders() {
                 '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' +
                 'Marcar Entregado</button>';
         } else {
-            // Si está entregado, cambia a colores verdes y bloquea el botón
             iconBgColor = 'bg-green-100';
             iconTextColor = 'text-green-500';
             badgeHtml = '<span class="bg-green-100 text-green-600 px-3 py-1 rounded-full text-sm font-medium">Entregado</span>';
@@ -484,16 +568,17 @@ function renderOrders() {
         
         html += '<div class="border-b border-gray-100 last:border-b-0">' +
             '<button onclick="toggleOrderDetails(' + order.id + ')" ' +
-                'class="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">' +
+                'class="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors text-left">' +
                 '<div class="flex items-center gap-3">' +
-                    '<div class="w-10 h-10 ' + iconBgColor + ' rounded-full flex items-center justify-center">' +
+                    '<div class="w-10 h-10 ' + iconBgColor + ' rounded-full flex items-center justify-center flex-shrink-0">' +
                         '<svg class="w-5 h-5 ' + iconTextColor + '" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
                             '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>' +
                         '</svg>' +
                     '</div>' +
-                    '<div class="text-left">' +
+                    '<div>' +
                         '<h3 class="font-bold text-gray-800">' + order.client.local + '</h3>' +
                         '<p class="text-sm text-gray-500">' + formattedDate + '</p>' +
+                        shippingBadgeHtml + // Aquí inyectamos la etiqueta
                     '</div>' +
                 '</div>' +
                 '<div class="flex items-center gap-3">' +
@@ -507,30 +592,28 @@ function renderOrders() {
                 '<div>' +
                     '<h4 class="font-bold text-gray-700 mb-2">Productos</h4>' +
                     '<div class="space-y-2">' + productsHtml + '</div>' +
-                    '<div class="bg-primary text-white rounded-lg p-3 mt-2 flex justify-between items-center">' +
-                        '<span class="font-bold">Total:</span>' +
+                    '<div class="bg-gray-800 text-white rounded-lg p-3 mt-2 flex justify-between items-center">' +
+                        '<span class="font-bold">Total Pedido:</span>' +
                         '<span class="text-xl font-bold">$' + order.total.toFixed(2) + '</span>' +
+                    '</div>' +
+                    '<div class="bg-green-50 border border-green-200 text-green-700 rounded-lg p-3 mt-2 flex justify-between items-center">' +
+                        '<span class="font-bold">Tu Ganancia (' + (tipoEnvio === 'yo' ? '10%' : '4%') + '):</span>' +
+                        '<span class="text-lg font-bold">$' + gananciaEstimada.toFixed(2) + '</span>' +
                     '</div>' +
                 '</div>' +
                 '<div>' +
                     '<h4 class="font-bold text-gray-700 mb-2">Datos del Cliente</h4>' +
                     '<div class="bg-white rounded-lg p-4 space-y-2">' +
                         '<div class="flex items-center gap-2">' +
-                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                                '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>' +
-                            '</svg>' +
+                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>' +
                             '<span class="font-medium text-gray-800">' + order.client.local + '</span>' +
                         '</div>' +
                         '<div class="flex items-center gap-2">' +
-                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                                '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>' +
-                            '</svg>' +
+                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>' +
                             '<span class="text-gray-600">' + order.client.name + '</span>' +
                         '</div>' +
                         '<div class="flex items-center gap-2">' +
-                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
-                                '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>' +
-                            '</svg>' +
+                            '<svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>' +
                             '<span class="text-gray-600">' + order.client.phone + '</span>' +
                         '</div>' +
                     '</div>' +
@@ -611,7 +694,20 @@ function renderEarnings() {
     
     for (var j = 0; j < deliveredOrders.length; j++) {
         var order = deliveredOrders[j];
-        var earning = order.total * 0.10;
+        
+        // NUEVO: Calculamos la ganancia real basada en el tipo de envío
+        var tipoEnvio = order.shipping || 'yo';
+        var earning = 0;
+        var porcentajeTexto = '';
+        
+        if (tipoEnvio === 'yo') {
+            earning = order.total * 0.10;
+            porcentajeTexto = '10%';
+        } else {
+            earning = order.total * 0.04;
+            porcentajeTexto = '4%';
+        }
+        
         totalEarnings += earning;
         
         html += '<div class="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">' +
@@ -623,7 +719,7 @@ function renderEarnings() {
                 '</div>' +
                 '<div>' +
                     '<h4 class="font-bold text-gray-800">' + order.client.local + '</h4>' +
-                    '<p class="text-sm text-gray-500">' + order.client.name + '</p>' +
+                    '<p class="text-sm text-gray-500">' + order.client.name + ' <span class="font-bold">(' + porcentajeTexto + ')</span></p>' +
                 '</div>' +
             '</div>' +
             '<div class="text-right">' +
@@ -715,3 +811,36 @@ document.addEventListener('click', function(event) {
         closeOrderModal();
     }
 });
+
+
+
+
+
+
+
+// ==========================================
+// FUNCIONES DE NAVEGACIÓN (TABS) botones redondos superiores
+// ==========================================
+
+function showView(viewId) {
+    // 1. Ocultar todas las secciones agregando la clase 'hidden'
+    document.getElementById('view-nuevo').classList.add('hidden');
+    document.getElementById('view-pedidos').classList.add('hidden');
+    document.getElementById('view-ganancias').classList.add('hidden');
+    
+    // 2. Mostrar la sección que se clickeó quitándole la clase 'hidden'
+    var selectedView = document.getElementById(viewId);
+    if (selectedView) {
+        selectedView.classList.remove('hidden');
+        
+        // Opcional: le agregamos la clase fade-in para que aparezca suavemente
+        selectedView.classList.add('fade-in');
+        
+        // Actualizamos los datos visualmente al entrar a la pestaña
+        if (viewId === 'view-pedidos') {
+            renderOrders();
+        } else if (viewId === 'view-ganancias') {
+            renderEarnings();
+        }
+    }
+}

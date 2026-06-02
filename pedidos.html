@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Pedidos - Preventista</title>
     <script src="https://cdn.tailwindcss.com"></script>
+
+    
     <script>
         tailwind.config = {
             theme: {
@@ -29,6 +31,9 @@
             to { opacity: 1; transform: translateY(0); }
         }
     </style>
+
+
+
 </head>
 <body class="min-h-screen bg-gray-100">
     
@@ -57,9 +62,37 @@
 
     <!-- Contenido Principal -->
     <main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        
-        <!-- Seccion 1: Realizar Pedido -->
-        <section class="bg-white rounded-2xl shadow-md overflow-hidden">
+
+        <nav class="flex justify-center gap-6 mb-8">
+            <button onclick="showView('view-nuevo')" class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-gray-600">Nuevo</span>
+            </button>
+
+            <button onclick="showView('view-pedidos')" class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 bg-orange-500 text-white rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-gray-600">Pedidos</span>
+            </button>
+
+            <button onclick="showView('view-ganancias')" class="flex flex-col items-center gap-2 group">
+                <div class="w-16 h-16 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <span class="text-sm font-medium text-gray-600">Ganancias</span>
+            </button>
+        </nav>
+
+        <section id="view-nuevo" class="bg-white rounded-2xl shadow-md overflow-hidden fade-in">
             <button onclick="openOrderModal()" class="w-full p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 bg-primary rounded-xl flex items-center justify-center">
@@ -78,8 +111,7 @@
             </button>
         </section>
 
-        <!-- Seccion 2: Pedidos en Camino -->
-        <section class="bg-white rounded-2xl shadow-md overflow-hidden">
+        <section id="view-pedidos" class="bg-white rounded-2xl shadow-md overflow-hidden hidden">
             <div class="p-6 border-b border-gray-100">
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 bg-orange-500 rounded-xl flex items-center justify-center">
@@ -88,22 +120,18 @@
                         </svg>
                     </div>
                     <div>
-                        <h2 class="text-xl font-bold text-gray-800">Pedidos en Camino</h2>
+                        <h2 class="text-xl font-bold text-gray-800">Historial de Pedidos</h2>
                         <p class="text-gray-500" id="ordersCount">0 pedidos activos</p>
                     </div>
                 </div>
             </div>
             <div id="ordersList" class="divide-y divide-gray-100"></div>
             <div id="emptyOrders" class="p-8 text-center text-gray-400">
-                <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                </svg>
-                <p>No hay pedidos en camino</p>
+                <p>No hay pedidos registrados</p>
             </div>
         </section>
 
-        <!-- Seccion 3: Ganancias Acumuladas -->
-        <section class="bg-white rounded-2xl shadow-md overflow-hidden">
+        <section id="view-ganancias" class="bg-white rounded-2xl shadow-md overflow-hidden hidden">
             <div class="p-6 border-b border-gray-100">
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 bg-green-500 rounded-xl flex items-center justify-center">
@@ -119,12 +147,8 @@
             </div>
             <div id="earningsList" class="divide-y divide-gray-100"></div>
             <div id="emptyEarnings" class="p-8 text-center text-gray-400">
-                <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
                 <p>No hay ganancias registradas</p>
             </div>
-            <!-- Total de Ganancias y Boton de Retiro -->
             <div id="earningsTotalSection" class="p-6 border-t border-gray-100 hidden">
                 <div class="bg-green-50 rounded-xl p-4 mb-4">
                     <div class="flex items-center justify-between">
@@ -134,13 +158,11 @@
                 </div>
                 <button id="withdrawBtn" onclick="requestWithdraw()" 
                     class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl transition-all duration-300 flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
                     <span id="withdrawBtnText">Hacer Retiro</span>
                 </button>
             </div>
         </section>
+
     </main>
 
     <!-- Modal de Pedido -->
@@ -184,8 +206,27 @@
                         <span class="font-bold text-gray-800">Total:</span>
                         <span id="cartTotal" class="text-2xl font-bold text-primary">$0.00</span>
                     </div>
-                </div>
 
+                    <div class="mt-4 border-t border-gray-200 pt-4">
+                        <h4 class="font-bold text-gray-800 mb-3 text-sm">Tipo de Envío</h4>
+                        <div class="flex gap-3">
+                            <button type="button" id="btnEntregoYo" onclick="selectShipping('yo')" 
+                                class="flex-1 border-2 border-primary bg-red-50 rounded-xl p-3 flex flex-col items-center justify-center transition-colors">
+                                <span class="font-bold text-gray-800 text-sm">Entrego yo</span>
+                                <span class="text-xs text-gray-500 mb-1">Ganancia 10%</span>
+                                <span id="gananciaYo" class="font-bold text-primary text-lg">$0.00</span>
+                            </button>
+                            
+                            <button type="button" id="btnEntregaHB" onclick="selectShipping('hb')" disabled
+                                class="flex-1 border-2 border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed rounded-xl p-3 flex flex-col items-center justify-center transition-colors">
+                                <span class="font-bold text-gray-800 text-sm">Entrega HB</span>
+                                <span class="text-xs text-gray-500 mb-1">Ganancia 4%</span>
+                                <span id="gananciaHB" class="font-bold text-gray-500 text-lg">$0.00</span>
+                            </button>
+                        </div>
+                        <p id="hbWarning" class="text-xs text-red-500 text-center mt-2">Entrega HB habilitada al superar los $10,000</p>
+                    </div>
+                </div>
                 <!-- Datos del Cliente -->
                 <div class="border-t border-gray-200 pt-6">
                     <h3 class="font-bold text-gray-800 mb-4">Datos del Cliente</h3>
