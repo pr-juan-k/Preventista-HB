@@ -658,6 +658,7 @@ function markAsDelivered(orderId) {
 // FUNCIONES DE GANANCIAS
 // ==========================================
 
+
 function renderEarnings() {
     var earningsList = document.getElementById('earningsList');
     var emptyEarnings = document.getElementById('emptyEarnings');
